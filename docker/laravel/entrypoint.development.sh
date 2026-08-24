@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# composer install
+composer install
 # wait $!
 # npm install
 # wait $!

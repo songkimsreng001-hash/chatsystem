@@ -5,7 +5,7 @@ import Signin from '@/components/auth/Signin.vue';
 import Signout from '@/components/auth/Signout.vue';
 import Signup from '@/components/auth/Signup.vue';
 import VerifyEmail from '@/components/auth/VerifyEmail.vue';
-import GoogleOAuth from '@/components/google-oauth/GoogleOAuth.vue';
+import OAuthCallback from '@/components/oauth/OAuthCallback.vue';
 import Dashboard from '@/components/pages/Dashboard.vue';
 import User from '@/components/pages/User.vue';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -57,9 +57,15 @@ const router = createRouter({
       meta: { guarded: false },
     },
     {
+      path: '/oauth/callback',
+      name: 'auth.oauth.callback',
+      component: OAuthCallback,
+      meta: { guarded: false },
+    },
+    {
       path: '/google/oauth/callback',
       name: 'auth.google.oauth.callback',
-      component: GoogleOAuth,
+      component: OAuthCallback,
       meta: { guarded: false },
     },
     {
@@ -99,8 +105,8 @@ const router = createRouter({
       meta: { guarded: true },
     },
     {
-      path: '/:pathMatch(.*)*',
-      redirect: '/dashboard',
+       path: '/:pathMatch(.*)*',
+       redirect: '/dashboard',
     }
   ],
 })

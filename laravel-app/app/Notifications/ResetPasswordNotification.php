@@ -2,24 +2,23 @@
 
 namespace App\Notifications;
 
-use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use URL;
 
-class EmailVerificationNotification extends Notification implements ShouldQueue
+class ResetPasswordNotification extends Notification implements ShouldQueue
 {
     use Queueable;
-
-    private ?string $callback_url;
+    private $token;
+    private string $callback_url;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct($callback_url = null)
+    public function __construct(string $token, string $callback_url)
     {
+        $this->token = $token;
         $this->callback_url = $callback_url;
     }
 
@@ -36,27 +35,17 @@ class EmailVerificationNotification extends Notification implements ShouldQueue
     /**
      * Get the mail representation of the notification.
      */
-    public function toMail(object $notifiable): MailMessage
+    public function toMail($notifiable)
     {
-        $verificationURL = $this->verificationURL($notifiable);
+        $resetUrl = route('set.new-password', [
+            'token' => $this->token,
+            'email' => $notifiable->email,
+        ]);
 
         return (new MailMessage)
-            ->subject('Verify Email Address')
-            ->line('Click the button below to verify your email address.')
-            ->action('Verify Email', $this->callback_url . '?forwarded-url=' . urlencode($verificationURL))
-            ->line('If you did not create an account, no further action is required.')
-            ->line('This verification link will expire in 5 minutes.');
-    }
-
-    protected function verificationURL($notifiable)
-    {
-        return URL::temporarySignedRoute(
-            'verify.email',
-            Carbon::now()->addMinutes(5),
-            [
-                'id' => $notifiable->getKey(), // user id
-                'hash' => sha1($notifiable->getEmailForVerification()), // hash using user email
-            ]
-        );
+            ->subject('Reset Your Password')
+            ->line('Click the button below to set your new password.')
+            ->action('Set New Password', $this->callback_url . '?forwarded-url=' . urlencode($resetUrl))
+            ->line('If you did not request a password reset, no further action is required.');
     }
 }
