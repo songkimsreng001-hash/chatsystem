@@ -1,42 +1,56 @@
-<template></template>
-<script setup>
-import { onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import { LoadingModal, MessageModal, CloseModal } from "@/functions/swal";
-import { apiOAuthExchangeToken } from "@/functions/api/oauth";
-import { useUserStore } from "@/stores/user";
-import { useRouter } from 'vue-router';
+<template>
+  <div class="login-page">
+    <div class="login-box">
+      <div class="card card-outline card-primary">
+        <div class="card-header text-center">
+          <router-link to="/" class="h1"><b>Admin</b>LTE</router-link>
+        </div>
+        <div class="card-body">
+          <div v-if="status" :class="{
+            'alert alert-success': status === 'success',
+            'alert alert-danger': status === 'error'
+          }" role="alert">
+            {{ message }}
+          </div>
+          <p class="mb-1">
+            <router-link :to="{ name: 'auth.signin' }" class="text-center">Go back to login</router-link>
+          </p>
+          <p class="mb-0">
+            <router-link :to="{ name: 'auth.signup' }" class="text-center">Register a new membership</router-link>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
-const userStore = useUserStore();
-const router = useRouter();
+<script setup>
+import axios from "axios";
+import { onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
+import { LoadingModal, CloseModal } from "@/functions/swal";
 const route = useRoute();
+
+const status = ref(null);
+const message = ref("");
 
 onMounted(async () => {
   try {
-    LoadingModal("Processing Google authentication...");
-    const error = route.query.error;
-    if (error === 'google_oauth_failed') {
-      return MessageModal({ icon: "error", title: "Error", text: "Google authentication failed. Please try again." }, () => {
-        return router.replace({ name: 'auth.signin' });
-      });
+    LoadingModal('Verifying email...');
+    const forwardedUrl = route.query['forwarded-url'];
+    if (!forwardedUrl) {
+      status.value = "error";
+      message.value = "No verification URL provided.";
+      return;
     }
-
-    if (error === 'account_disabled') {
-      return MessageModal({ icon: "error", title: "Error", text: "Your account has been disabled. Please contact support." }, () => {
-        return router.replace({ name: 'auth.signin' });
-      });
-    }
-
-    const token = route.query.token;
-    const response = await apiOAuthExchangeToken(token);
-    userStore.setState(response.data.user);
-    userStore.setSanctumToken(response.data.token);
+    const response = await axios.get(new URL(forwardedUrl));
+    status.value = "success";
+    message.value = response.data.message;
+  } catch (error) {
+    status.value = "error";
+    message.value = error.response?.data?.message || error.message || "An error occurred during email verification.";
+  } finally {
     CloseModal();
-    return router.replace({ name: 'dashboard' });
-  } catch (e) {
-    return MessageModal({ icon: "error", title: "Error", text: "Google authentication failed. Please try again." }, () => {
-      return router.replace({ name: 'auth.signin' });
-    });
   }
 });
 </script>

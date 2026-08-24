@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y \
 
 COPY docker/laravel/*.sh /usr/local/bin/
 
-COPY docker/laravel/supervisord.*.conf /etc/supervisor/conf.d/supervisord.*.conf
+COPY docker/laravel/supervisord.*.conf /etc/supervisor/conf.d/
 
 COPY --from=composer:2.9 /usr/bin/composer /usr/bin/composer
 

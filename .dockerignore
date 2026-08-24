@@ -1,0 +1,13 @@
+**/.git
+**/.gitignore
+**/.env
+**/node_modules
+**/vendor
+**/dist
+laravel-app/public/storage
+laravel-app/storage/framework/cache/data/*
+laravel-app/storage/framework/sessions/*
+laravel-app/storage/framework/views/*
+laravel-app/storage/logs/*
+.vscode
+.idea
