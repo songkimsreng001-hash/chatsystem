@@ -15,9 +15,6 @@ const app = createApp(App)
 const pinia = createPinia();
 pinia.use(piniaPluginPersistedstate);
 app.use(pinia);
-app.use(router);
-app.mount('#app');
-
 
 const userStore = useUserStore();
 // Set up Axios interceptor to add Authorization header dynamically
@@ -36,11 +33,16 @@ router.beforeEach(async (to, from) => {
     return;
   }
 
-  try {
-    const response = await apiVerify();
-    const { data } = response;
-    userStore.setState(data.user);
-  } catch (error) {
+  const token = userStore.getSanctumToken();
+  if (token) {
+    try {
+      const response = await apiVerify();
+      const { data } = response;
+      userStore.setState(data.user);
+    } catch (error) {
+      userStore.reset();
+    }
+  } else {
     userStore.reset();
   }
 
@@ -51,3 +53,6 @@ router.beforeEach(async (to, from) => {
     return { name: 'dashboard' };
   }
 });
+
+app.use(router);
+app.mount('#app');

@@ -1,8 +1,14 @@
 #!/bin/bash
 set -e
 
-composer install
+# composer install
+# wait $!
+# npm install
+# wait $!
 php artisan key:generate
-php artisan migrate --force
+wait $!
+php artisan migrate
+wait $!
 php artisan storage:link
+wait $!
 exec supervisord -c /etc/supervisor/conf.d/supervisord.development.conf

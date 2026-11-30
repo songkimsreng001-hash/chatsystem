@@ -11,7 +11,7 @@ services:
       - ./docker/laravel/entrypoint.development.sh:/usr/local/bin/entrypoint.development.sh
       - ./docker/laravel/supervisord.development.conf:/etc/supervisor/conf.d/supervisord.development.conf
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       mysql-service:
         condition: service_healthy  
@@ -34,7 +34,7 @@ services:
       - ./docker/vuejs/entrypoint.development.sh:/usr/local/bin/entrypoint.development.sh
       - vuejs_data:/app/node_modules
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       laravel-service:
         condition: service_healthy
@@ -70,7 +70,7 @@ services:
       PMA_USER: root
       PMA_PASSWORD: root
     ports:
-      - "9000:80"
+      - "127.0.0.1:9000:80"
 volumes:
   mysql_data:
   laravel_data:       

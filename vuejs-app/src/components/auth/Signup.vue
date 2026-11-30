@@ -53,8 +53,7 @@
                 </div>
               </div>
             </div>
-            <div class="row">
-              <div class="col-8"></div>
+            <div class="row justify-content-center">
               <div class="col-4">
                 <button type="submit" class="btn btn-primary btn-block">Sign up</button>
               </div>

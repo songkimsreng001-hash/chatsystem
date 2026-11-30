@@ -77,7 +77,11 @@ function resetAllState() {
 async function setNewPassword() {
   try {
     LoadingModal('Setting new password...');
-    const response = await axios.post(new URL(route.query['forwarded-url']), user);
+    const forwardedUrl = route.query['forwarded-url'];
+    if (!forwardedUrl) {
+      return MessageModal({ icon: "error", title: "Error", text: "No password reset URL provided." });
+    }
+    const response = await axios.post(forwardedUrl, user);
     resetAllState();
     await MessageModal({ icon: "success", title: "Success", text: response.data.message }, () => {
       router.push({ name: 'auth.signin' });
