@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\API;
 
 use App\Jobs\CreateBackupJob;
-use Exception;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class BackupController extends Controller
 {
@@ -15,9 +15,11 @@ class BackupController extends Controller
 
     public function __construct()
     {
-        $this->disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-
-        $this->folder = config('backup.backup.name');
+        $diskName = config('backup.backup.destination.disks.0');
+        $diskName = is_string($diskName) && $diskName !== '' ? $diskName : 'local';
+        $this->disk = Storage::disk($diskName);
+        $folder = config('backup.backup.name');
+        $this->folder = is_string($folder) && $folder !== '' ? $folder : 'laravel-backup';
     }
 
     public function createBackup()
@@ -35,11 +37,20 @@ class BackupController extends Controller
         $total_size = 0;
 
         try {
+            if (!$this->disk->directoryExists($this->folder)) {
+                return response([
+                    'backups' => [],
+                    'total_backups' => 0,
+                    'total_size' => 0,
+                    'total_size_human' => '0 B',
+                ], 200);
+            }
+
             $files = $this->disk->files($this->folder);
 
             foreach ($files as $file) {
                 $filename = basename($file);
-                $extension = pathinfo($filename, PATHINFO_EXTENSION);
+                $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
                 if ($extension !== 'zip') {
                     continue;
                 }
@@ -59,8 +70,8 @@ class BackupController extends Controller
                     'date_human' => $date_human,
                 ];
             }
-            $backups = array_reverse($backups);
-        } catch (Exception $e) {
+            usort($backups, fn($a, $b) => $b['date'] <=> $a['date']);
+        } catch (Throwable $e) {
             return response([
                 'message' => 'Failed to retrieve backups'
             ], 500);
@@ -76,17 +87,24 @@ class BackupController extends Controller
 
     public function downloadBackup($filename)
     {
-        $path = $this->folder . '/' . $filename;
-
-        if (!$this->disk->exists($path)) {
+        $filename = $this->validateZipFilename($filename);
+        if ($filename === null) {
             return response([
-                'message' => 'Backup file not found.'
-            ], 404);
+                'message' => 'Invalid backup file.'
+            ], 400);
         }
 
+        $path = $this->folder . '/' . $filename;
+
         try {
-            return $this->disk->download($path);
-        } catch (Exception $e) {
+            if (!$this->disk->exists($path)) {
+                return response([
+                    'message' => 'Backup file not found.'
+                ], 404);
+            }
+
+            return $this->disk->download($path, $filename);
+        } catch (Throwable $e) {
             return response([
                 'message' => 'Failed to download backup file.'
             ], 500);
@@ -95,17 +113,24 @@ class BackupController extends Controller
 
     public function deleteBackup($filename)
     {
-        $path = $this->folder . '/' . $filename;
-
-        if (!$this->disk->exists($path)) {
+        $filename = $this->validateZipFilename($filename);
+        if ($filename === null) {
             return response([
-                'message' => 'Backup file not found.'
-            ], 404);
+                'message' => 'Invalid backup file.'
+            ], 400);
         }
 
+        $path = $this->folder . '/' . $filename;
+
         try {
+            if (!$this->disk->exists($path)) {
+                return response([
+                    'message' => 'Backup file not found.'
+                ], 404);
+            }
+
             $this->disk->delete($path);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             return response([
                 'message' => 'Failed to delete backup file.',
             ], 500);
@@ -116,12 +141,25 @@ class BackupController extends Controller
         ], 200);
     }
 
+    private function validateZipFilename($filename)
+    {
+        if (!is_string($filename) || $filename === '' || str_contains($filename, '/') || str_contains($filename, '\\')) {
+            return null;
+        }
+
+        if (strtolower(pathinfo($filename, PATHINFO_EXTENSION)) !== 'zip') {
+            return null;
+        }
+
+        return $filename;
+    }
+
     private function formatBytes($bytes, $precision = 2)
     {
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $bytes = max($bytes, 0);
-        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
-        $pow = min($pow, count($units) - 1);
+        $bytes = max((float) $bytes, 0);
+        $pow = floor(($bytes > 0 ? log($bytes) : 0) / log(1024));
+        $pow = min((int) $pow, count($units) - 1);
         $bytes /= pow(1024, $pow);
         return round($bytes, $precision) . ' ' . $units[$pow];
     }
