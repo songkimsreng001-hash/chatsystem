@@ -1,7 +1,8 @@
 <?php
 
 use App\Http\Controllers\API\AuthController;
-use App\Http\Controllers\API\OAuthController;
+use App\Http\Controllers\API\BackupController;
+use App\Http\Controllers\API\GoogleOAuthController;
 use App\Http\Controllers\API\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,11 +15,11 @@ Route::post('/send/verification-email', [AuthController::class, 'sendVerificatio
 Route::post('/send/reset-password-email', [AuthController::class, 'sendResetPasswordEmail']);
 Route::post('/set/new-password', [AuthController::class, 'setNewPassword'])->name('set.new-password');
 
-Route::prefix('{driver}')->whereIn('driver', ['google', 'github'])->group(function () {
-    Route::get('/oauth/redirect', [OAuthController::class, 'OAuthRedirect']);
-    Route::get('/oauth/callback', [OAuthController::class, 'OAuthCallback']);
+Route::prefix('google')->group(function () {
+    Route::get('/oauth/redirect', [GoogleOAuthController::class, 'googleOAuthRedirect']);
+    Route::get('/oauth/callback', [GoogleOAuthController::class, 'googleOAuthCallback']);
+    Route::post('/oauth/exchange/token', [GoogleOAuthController::class, 'googleOAuthExchangeToken'])->middleware('auth:sanctum');
 });
-Route::post('/oauth/exchange/token', [OAuthController::class, 'OAuthExchangeToken'])->middleware('auth:sanctum');
 
 Route::middleware(['auth:sanctum', 'enabled'])->group(function () {
     Route::post('/signout', [AuthController::class, 'signout']);
@@ -36,6 +37,12 @@ Route::middleware(['auth:sanctum', 'enabled'])->group(function () {
             Route::put('/update/{id}', [UserController::class, 'updateUser']);
             Route::patch('/toggle-status/{id}', [UserController::class, 'toggleUserStatus']);
             Route::delete('/delete/{id}', [UserController::class, 'deleteUser']);
+        });
+        Route::prefix('backups')->group(function () {
+            Route::get('/', [BackupController::class, 'getBackups']);
+            Route::post('/create', [BackupController::class, 'createBackup']);
+            Route::get('/download/{filename}', [BackupController::class, 'downloadBackup']);
+            Route::delete('/delete/{filename}', [BackupController::class, 'deleteBackup']);
         });
     });
 });
