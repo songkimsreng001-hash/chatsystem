@@ -1,8 +1,8 @@
 <template>
   <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
-    <li class="nav-item" v-for="user in users" :key="user.id">
+    <li class="nav-item" v-for="user in props.users" :key="user.id">
       <a role="button" class="nav-link">
-        <img class="nav-icon img-circle elevation-3 my-1" :src="user.profile_image || emptyImage" />
+        <img class="nav-icon img-circle elevation-3 my-1" :src="user.profile_thumbnail || user.profile_image || emptyImage" />
         <p class="chat-name">{{ user.name }}</p>
         <br />
         <p class="chat-message mt-1">

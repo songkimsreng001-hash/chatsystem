@@ -1,6 +1,6 @@
 <template>
   <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
-    <li class="nav-item" v-for="chat in chats" :key="chat.id">
+    <li class="nav-item" v-for="chat in props.chats" :key="chat.id">
       <a role="button" class="nav-link" active-class="active">
         <img class="nav-icon img-circle elevation-3 my-1" :src="chat.avatar || emptyImage" />
         <p class="chat-name">{{ chat.name }}</p>
@@ -41,7 +41,7 @@ const props = defineProps({
 });
 
 function lastMessage(chat) {
-  return chat.messages[chat.messages.length - 1] || null;
+  return chat.messages?.[0] || null;
 }
 
 function isOwnMessage(message) {
