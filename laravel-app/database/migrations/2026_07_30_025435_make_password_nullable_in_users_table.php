@@ -2,7 +2,10 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 return new class extends Migration {
     /**
@@ -20,6 +23,17 @@ return new class extends Migration {
      */
     public function down(): void
     {
+        DB::table('users')
+            ->whereNull('password')
+            ->orderBy('id')
+            ->chunkById(100, function ($users): void {
+                foreach ($users as $user) {
+                    DB::table('users')
+                        ->where('id', $user->id)
+                        ->update(['password' => Hash::make(Str::random(64))]);
+                }
+            });
+
         Schema::table('users', function (Blueprint $table) {
             $table->string('password')->nullable(false)->change();
         });

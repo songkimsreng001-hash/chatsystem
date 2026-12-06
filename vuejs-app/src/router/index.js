@@ -58,12 +58,6 @@ const router = createRouter({
       meta: { guarded: false },
     },
     {
-      path: '/oauth/callback',
-      name: 'auth.oauth.callback',
-      component: OAuthCallback,
-      meta: { guarded: false },
-    },
-    {
       path: '/google/oauth/callback',
       name: 'auth.google.oauth.callback',
       component: OAuthCallback,
