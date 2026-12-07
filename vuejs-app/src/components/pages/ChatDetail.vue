@@ -91,7 +91,7 @@ import Swal from "sweetalert2";
 import CustomTablePaginated from "@/components/includes/controls/CustomTablePaginated.vue";
 import { utcToLocal } from "@/functions/datetime";
 import { useUserStore } from "@/stores/user";
-import AddChatMemberModal from "@/components/includes/modals/AddChatMemberModal.vue";
+import AddChatMemberModal from "@/components/includes/controls/modals/AddChatMemberModal.vue";
 
 const AddChatMemberModalRef = ref(null);
 const userStore = useUserStore();

@@ -2,7 +2,8 @@ import axios from 'axios';
 
 const APP_API_URL = import.meta.env.VITE_APP_API_URL;
 
-const OAUTH_CALLBACK_URL = import.meta.env.VITE_APP_OAUTH_CALLBACK_URL;
+const OAUTH_CALLBACK_URL = import.meta.env.VITE_APP_OAUTH_CALLBACK_URL
+  || import.meta.env.VITE_APP_GOOGLE_OAUTH_CALLBACK_URL;
 
 export async function apiOAuthRedirect(driver) {
   try {
