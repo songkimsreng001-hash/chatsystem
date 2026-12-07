@@ -73,15 +73,23 @@
 import emptyImage from "@/assets/images/emptyImage.png";
 import logoImage from "@/assets/images/logoImage.webp";
 import { useUserStore } from "@/stores/user";
-import { ref, onMounted, onUnmounted, watch } from "vue";
+import { useRecentChatsStore } from "@/stores/recentChats";
+import { ref, onMounted, watch, computed } from "vue";
 import { apiGetChats, apiGetChatUsers } from "@/functions/api/chat";
-import ChatList from "@/components/controls/ChatList.vue";
-import UserList from "@/components/controls/UserList.vue";
-import { MessageModal } from "@/functions/swal";
+import ChatList from "@/components/includes/controls/ChatList.vue";
+import UserList from "@/components/includes/controls/UserList.vue";
 import $ from "jquery";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+watch(route, (newRoute) => {
+  keyword.value = "";
+});
 
 const userStore = useUserStore();
-const chats = ref([]);
+const recentChatsStore = useRecentChatsStore();
+
+const chats = computed(() => recentChatsStore.chats);
 const users = ref([]);
 
 // Pagination state chat
@@ -95,97 +103,63 @@ const userLastPage = ref(1);
 const pageSize = ref(50);
 const keyword = ref("");
 const isLoadingMore = ref(false);
-let requestGeneration = 0;
 
 onMounted(() => {
-  const generation = ++requestGeneration;
-  isLoadingMore.value = true;
-  Promise.all([
-    generateChats(keyword.value, 1, pageSize.value, generation),
-    generateUsers(keyword.value, 1, pageSize.value, generation),
-  ])
-    .catch(showLoadError)
-    .finally(() => {
-      if (generation === requestGeneration) {
-        isLoadingMore.value = false;
-      }
-    });
+  generateChats();
 
-  $(".sidebar").on("scroll", handleSidebarScroll);
+  // jQuery infinite scroll on sidebar
+  $(".sidebar").on("scroll", async function () {
+    if (isLoadingMore.value) {
+      return; // Prevent multiple simultaneous fetches
+    }
+
+    const $this = $(this);
+    const scrollTop = $this.scrollTop();
+    const innerHeight = $this.innerHeight();
+    const scrollHeight = $this[0].scrollHeight;
+
+    if (scrollTop + innerHeight < scrollHeight - 50) {
+      return; // Not near the bottom yet
+    }
+
+    isLoadingMore.value = true;
+
+    // load more users
+    if (userCurrentPage.value < userLastPage.value) {
+      await generateUsers(keyword.value, userCurrentPage.value + 1);
+    }
+
+    // load more chats
+    if (chatCurrentPage.value < chatLastPage.value) {
+      await generateChats(keyword.value, chatCurrentPage.value + 1);
+    }
+
+    isLoadingMore.value = false;
+  });
 });
 
-onUnmounted(() => {
-  $(".sidebar").off("scroll", handleSidebarScroll);
-});
-
-async function handleSidebarScroll(event) {
+watch(keyword, async (newKeyword) => {
   if (isLoadingMore.value) {
     return;
   }
 
-  const $this = $(event.currentTarget);
-  const scrollTop = $this.scrollTop();
-  const innerHeight = $this.innerHeight();
-  const scrollHeight = $this[0].scrollHeight;
-
-  if (scrollTop + innerHeight < scrollHeight - 50) {
-    return;
-  }
-
-  isLoadingMore.value = true;
-  const generation = requestGeneration;
-
-  try {
-    if (userCurrentPage.value < userLastPage.value) {
-      await generateUsers(keyword.value, userCurrentPage.value + 1, pageSize.value, generation);
-    }
-
-    if (chatCurrentPage.value < chatLastPage.value) {
-      await generateChats(keyword.value, chatCurrentPage.value + 1, pageSize.value, generation);
-    }
-  } catch (error) {
-    if (generation === requestGeneration) {
-      showLoadError(error);
-    }
-  } finally {
-    if (generation === requestGeneration) {
-      isLoadingMore.value = false;
-    }
-  }
-}
-
-watch(keyword, async (newKeyword) => {
-  const generation = ++requestGeneration;
   users.value = [];
   chats.value = [];
-  userCurrentPage.value = 1;
-  userLastPage.value = 1;
-  chatCurrentPage.value = 1;
-  chatLastPage.value = 1;
 
   isLoadingMore.value = true;
 
-  try {
-    await Promise.all([
-      generateChats(newKeyword, 1, pageSize.value, generation),
-      generateUsers(newKeyword, 1, pageSize.value, generation),
-    ]);
-  } catch (error) {
-    if (generation === requestGeneration) {
-      showLoadError(error);
-    }
-  } finally {
-    if (generation === requestGeneration) {
-      isLoadingMore.value = false;
-    }
-  }
+  await Promise.all([
+    generateChats(newKeyword, 1,),
+    generateUsers(newKeyword, 1),
+  ]);
+
+  isLoadingMore.value = false;
 });
 
 async function generateChats(
   searchKeyword = "",
   page = 1,
   per_page = pageSize.value,
-  generation = requestGeneration,
 ) {
   const response = await apiGetChats({
     keyword: searchKeyword,
@@ -193,11 +167,7 @@ async function generateChats(
     per_page: per_page,
   });
 
-  if (generation !== requestGeneration) {
-    return;
-  }
-
-  chats.value = page === 1 ? response.data.chats : [...chats.value, ...response.data.chats];
+  recentChatsStore.syncMultiChats([...chats.value, ...response.data.chats]);
 
   chatCurrentPage.value = response.data.meta.current_page;
   chatLastPage.value = response.data.meta.last_page;
@@ -207,7 +177,6 @@ async function generateUsers(
   searchKeyword = "",
   page = 1,
   per_page = pageSize.value,
-  generation = requestGeneration,
 ) {
   const response = await apiGetChatUsers({
     keyword: searchKeyword,
@@ -215,21 +184,9 @@ async function generateUsers(
     per_page: per_page,
   });
 
-  if (generation !== requestGeneration) {
-    return;
-  }
-
-  users.value = page === 1 ? response.data.users : [...users.value, ...response.data.users];
+  users.value = [...users.value, ...response.data.users];
 
   userCurrentPage.value = response.data.meta.current_page;
   userLastPage.value = response.data.meta.last_page;
-}
-
-function showLoadError(error) {
-  return MessageModal({
-    icon: "error",
-    title: "Error",
-    text: error.response?.data?.message || error.message,
-  });
 }
 </script>
