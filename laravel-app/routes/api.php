@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\BackupController;
-use App\Http\Controllers\API\OAuthController;
+use App\Http\Controllers\API\GoogleOAuthController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\ChatController;
 use Illuminate\Support\Facades\Route;
@@ -16,11 +16,11 @@ Route::post('/send/verification-email', [AuthController::class, 'sendVerificatio
 Route::post('/send/reset-password-email', [AuthController::class, 'sendResetPasswordEmail']);
 Route::post('/set/new-password', [AuthController::class, 'setNewPassword'])->name('set.new-password');
 
-Route::prefix('{driver}')->whereIn('driver', ['google', 'github'])->group(function () {
-    Route::get('/oauth/redirect', [OAuthController::class, 'OAuthRedirect']);
-    Route::get('/oauth/callback', [OAuthController::class, 'OAuthCallback']);
+Route::prefix('google')->group(function () {
+    Route::get('/oauth/redirect', [GoogleOAuthController::class, 'googleOAuthRedirect']);
+    Route::get('/oauth/callback', [GoogleOAuthController::class, 'googleOAuthCallback']);
+    Route::post('/oauth/exchange/token', [GoogleOAuthController::class, 'googleOAuthExchangeToken'])->middleware('auth:sanctum');
 });
-Route::post('/oauth/exchange/token', [OAuthController::class, 'OAuthExchangeToken'])->middleware('auth:sanctum');
 
 Route::middleware(['auth:sanctum', 'enabled'])->group(function () {
     Route::post('/signout', [AuthController::class, 'signout']);
@@ -50,5 +50,12 @@ Route::middleware(['auth:sanctum', 'enabled'])->group(function () {
     Route::prefix('chats')->group(function () {
         Route::get('/', [ChatController::class, 'getChats']);
         Route::get('/users', [ChatController::class, 'getChatUsers']);
+        // Chat creation and management
+        Route::post('/personal/create', [ChatController::class, 'createPersonalChat']);
+        Route::post('/group/create', [ChatController::class, 'createGroupChat']);
+        Route::get('/read/{chatId}', [ChatController::class, 'readChat']);
+        Route::delete('/delete/{chatId}', [ChatController::class, 'deleteChat']);
+        Route::put('/group/update/{chatId}', [ChatController::class, 'updateGroupChat']);
+        Route::delete('/group/leave/{chatId}', [ChatController::class, 'leaveGroupChat']);
     });
 });
