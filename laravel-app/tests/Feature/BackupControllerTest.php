@@ -39,7 +39,11 @@ class BackupControllerTest extends TestCase
         Storage::fake('local');
         config(['backup.backup.name' => 'TestBackups']);
 
+        Storage::disk('local')->put('TestBackups/first.txt', 'not-a-backup');
         $controller = app(BackupController::class);
+
+        $nonZip = $controller->downloadBackup('first.txt');
+        $this->assertSame(400, $nonZip->getStatusCode());
 
         $invalid = $controller->downloadBackup('../first.txt');
         $this->assertSame(400, $invalid->getStatusCode());

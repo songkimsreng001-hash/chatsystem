@@ -10,6 +10,9 @@ use App\Http\Requests\User\GetUserRequest;
 use App\Http\Requests\User\ReadUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\User\UserResource;
+use App\Models\Chat;
+use App\Models\ChatMember;
+use App\Models\ChatMessage;
 use App\Models\User;
 use DB;
 use Exception;
@@ -111,6 +114,16 @@ class UserController extends Controller
         $user = User::where('id', $request->route('id'))
             ->isUser()
             ->firstOrFail();
+
+        $hasChatHistory = Chat::where('creator_id', $user->id)->exists()
+            || ChatMember::where('user_id', $user->id)->exists()
+            || ChatMessage::where('creator_id', $user->id)->exists();
+
+        if ($hasChatHistory) {
+            return response([
+                'message' => 'Cannot delete a user with chat history. Disable the account instead.',
+            ], 409);
+        }
 
         try {
             DB::beginTransaction();

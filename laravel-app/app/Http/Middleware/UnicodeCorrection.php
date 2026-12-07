@@ -8,6 +8,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 class UnicodeCorrection
 {
+    private const UNCHANGED_FIELDS = [
+        'password',
+        'password_confirmation',
+        'current_password',
+        'new_password',
+        'new_password_confirmation',
+        'token',
+    ];
+
     /**
      * Handle an incoming request.
      *
@@ -25,15 +34,18 @@ class UnicodeCorrection
         return $next($request);
     }
 
-    private function replaceUnicodeRecursive($data)
+    private function replaceUnicodeRecursive($data, string|int|null $key = null)
     {
         if (is_array($data)) {
             foreach ($data as $key => $value) {
-                $data[$key] = $this->replaceUnicodeRecursive($value);
+                $data[$key] = $this->replaceUnicodeRecursive($value, $key);
             }
         } else {
-            // Only process strings that are NOT base64/encoded
-            if (is_string($data) && !$this->isSpecialString($data)) {
+            if (
+                is_string($data)
+                && !in_array(strtolower((string) $key), self::UNCHANGED_FIELDS, true)
+                && !$this->isSpecialString($data)
+            ) {
                 $data = $this->replaceUnicode($data);
             }
         }

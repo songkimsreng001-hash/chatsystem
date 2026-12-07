@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -54,7 +55,7 @@ class AuthController extends Controller
             ]);
         }
 
-        if (!Hash::check($request->password, $user->password)) {
+        if ($user->password === null || !Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
                 'password' => 'Password does not match.',
             ]);
@@ -73,12 +74,10 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // option 1
-        $user->currentAccessToken()->delete();
-
-        // option 2
         $currentToken = $user->currentAccessToken();
-        $user->tokens()->where('id', $currentToken->id)->delete();
+        if ($currentToken instanceof PersonalAccessToken) {
+            $currentToken->delete();
+        }
 
         return response([
             'message' => 'User signed out.'
@@ -142,9 +141,9 @@ class AuthController extends Controller
             ], 200);
         }
 
-        return response([
-            'message' => 'Password reset link sent to your email'
-        ], 200);
+        throw ValidationException::withMessages([
+            'email' => [__($status)],
+        ]);
     }
 
     function setNewPassword(SetNewPasswordRequest $request)
@@ -193,7 +192,7 @@ class AuthController extends Controller
     function changePassword(ChangePasswordRequest $request)
     {
         $user = $request->user();
-        if (!Hash::check($request->current_password, $user->password)) {
+        if ($user->password === null || !Hash::check($request->current_password, $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => 'Current password does not match.',
             ]);

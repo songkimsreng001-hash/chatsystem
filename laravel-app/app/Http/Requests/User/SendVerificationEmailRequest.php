@@ -4,6 +4,7 @@ namespace App\Http\Requests\User;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Rules\AllowedFrontendCallbackUrl;
 
 class SendVerificationEmailRequest extends FormRequest
 {
@@ -24,7 +25,7 @@ class SendVerificationEmailRequest extends FormRequest
     {
         return [
             'email' => 'required|email|exists:users,email',
-            'callback_url' => 'required|url',
+            'callback_url' => ['required', 'url', new AllowedFrontendCallbackUrl('/verify/email')],
         ];
     }
 }

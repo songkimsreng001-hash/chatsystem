@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use App\Rules\AllowedFrontendCallbackUrl;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -13,6 +14,9 @@ class OAuthController extends Controller
     function OAuthRedirect(Request $request, $driver = 'google')
     {
         $callback_url = $request->query('callback_url', '');
+        if (!AllowedFrontendCallbackUrl::isAllowed($callback_url, ['/google/oauth/callback'])) {
+            return response(['message' => 'Invalid OAuth callback URL.'], 422);
+        }
 
         $redirectUrl = Socialite::driver($driver)
             ->stateless()
@@ -25,7 +29,12 @@ class OAuthController extends Controller
 
     function OAuthCallback(Request $request, $driver = 'google')
     {
-        $callback_url = base64_decode($request->query('state', ''));
+        $state = $request->query('state', '');
+        $callback_url = is_string($state) ? base64_decode($state, true) : false;
+        if (!AllowedFrontendCallbackUrl::isAllowed($callback_url, ['/google/oauth/callback'])) {
+            return response(['message' => 'Invalid OAuth callback URL.'], 400);
+        }
+
         try {
             $oauthUser = Socialite::driver($driver)->stateless()->user();
         } catch (\Exception $e) {
